@@ -1,0 +1,57 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer eye sclera shape -->
+    <path
+        android:fillColor="#F1F5F9"
+        android:pathData="M18,54 C28,36 42,28 54,28 C66,28 80,36 90,54 C80,72 66,80 54,80 C42,80 28,72 18,54 Z" />
+
+    <!-- Subtle inner eye contour shadow -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#CBD5E1"
+        android:strokeWidth="2.2"
+        android:pathData="M18,54 C28,36 42,28 54,28 C66,28 80,36 90,54 C80,72 66,80 54,80 C42,80 28,72 18,54 Z" />
+
+    <!-- Left half of iris/pupil: Vivid Blue -->
+    <path
+        android:fillColor="#0095FF"
+        android:pathData="M54,35 A19,19 0 0,0 54,73 Z" />
+
+    <!-- Right half of iris/pupil: Vivid Orange -->
+    <path
+        android:fillColor="#FF7A00"
+        android:pathData="M54,35 A19,19 0 0,1 54,73 Z" />
+
+    <!-- Inner brighter ring accents (blue left, orange right) -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,40 A14,14 0 0,0 54,68 Z" />
+    <path
+        android:fillColor="#FFA033"
+        android:pathData="M54,40 A14,14 0 0,1 54,68 Z" />
+
+    <!-- Dark central pupil -->
+    <path
+        android:fillColor="#0B0E14"
+        android:pathData="M54,45.5 A8.5,8.5 0 1,0 54,62.5 A8.5,8.5 0 1,0 54,45.5 Z" />
+
+    <!-- Specular highlights -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48.5,46 A3.2,3.2 0 1,0 48.5,52.4 A3.2,3.2 0 1,0 48.5,46 Z" />
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M60.5,58 A1.6,1.6 0 1,0 60.5,61.2 A1.6,1.6 0 1,0 60.5,58 Z" />
+
+    <!-- Crisp dark eye outline -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#0D0F14"
+        android:strokeWidth="2"
+        android:pathData="M18,54 C28,36 42,28 54,28 C66,28 80,36 90,54 C80,72 66,80 54,80 C42,80 28,72 18,54 Z" />
+
+</vector>

@@ -1,8 +1,12 @@
 package com.raycut.app.editor
 
+import android.content.ContentValues
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
@@ -50,10 +54,8 @@ class ExportManager(private val context: Context) {
 
         cancelExport()
 
-        val moviesDir = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES)
-            ?: context.filesDir
-        if (!moviesDir.exists()) moviesDir.mkdirs()
-        val outputFile = File(moviesDir, settings.outputFileName)
+        val tempDir = File(context.cacheDir, "raycut_exports").apply { mkdirs() }
+        val outputFile = File(tempDir, settings.outputFileName)
         if (outputFile.exists()) outputFile.delete()
 
         val videoEffects = mutableListOf<Effect>().apply {
@@ -109,9 +111,11 @@ class ExportManager(private val context: Context) {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     progressJob?.cancel()
                     activeTransformer = null
+                    val fileSize = if (outputFile.exists()) outputFile.length() else 0L
+                    val savedPath = saveToPublicMovies(outputFile, settings.outputFileName)
                     _state.value = ExportState.Completed(
-                        outputPath = outputFile.absolutePath,
-                        sizeBytes = if (outputFile.exists()) outputFile.length() else 0L
+                        outputPath = savedPath,
+                        sizeBytes = fileSize
                     )
                 }
 
@@ -160,5 +164,49 @@ class ExportManager(private val context: Context) {
 
     fun reset() {
         _state.value = ExportState.Idle
+    }
+
+    private fun saveToPublicMovies(tempFile: File, fileName: String): String {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Video.Media.DISPLAY_NAME, fileName)
+                    put(MediaStore.Video.Media.MIME_TYPE, MimeTypes.VIDEO_MP4)
+                    put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/RayCut")
+                    put(MediaStore.Video.Media.IS_PENDING, 1)
+                }
+                val resolver = context.contentResolver
+                val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: return tempFile.absolutePath
+
+                resolver.openOutputStream(uri)?.use { out ->
+                    tempFile.inputStream().use { input -> input.copyTo(out) }
+                }
+
+                values.clear()
+                values.put(MediaStore.Video.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                tempFile.delete()
+                "Movies/RayCut/$fileName"
+            } else {
+                @Suppress("DEPRECATION")
+                val publicDir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
+                    "RayCut"
+                ).apply { mkdirs() }
+                val destFile = File(publicDir, fileName)
+                tempFile.copyTo(destFile, overwrite = true)
+                tempFile.delete()
+                MediaScannerConnection.scanFile(
+                    context,
+                    arrayOf(destFile.absolutePath),
+                    arrayOf(MimeTypes.VIDEO_MP4),
+                    null
+                )
+                destFile.absolutePath
+            }
+        } catch (_: Exception) {
+            tempFile.absolutePath
+        }
     }
 }
