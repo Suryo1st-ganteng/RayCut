@@ -242,6 +242,7 @@ fun RayCutApp(viewModel: RayCutViewModel) {
     }
 }
 
+@AndroidOptIn(UnstableApi::class)
 @Composable
 private fun EditorTab(project: EditorProject, viewModel: RayCutViewModel) {
     val context = LocalContext.current
@@ -284,7 +285,6 @@ private fun EditorTab(project: EditorProject, viewModel: RayCutViewModel) {
 
     LaunchedEffect(project.effects) {
         try {
-            @OptIn(UnstableApi::class)
             exoPlayer.setVideoEffects(
                 EffectPipelineBuilder.buildVideoEffects(project.effects, forExport = false)
             )
