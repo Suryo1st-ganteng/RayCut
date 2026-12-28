@@ -83,10 +83,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.raycut.app.ai.AiModelSpec
+import com.raycut.app.effects.EffectPipelineBuilder
 import com.raycut.app.ai.ModelInstallState
 import com.raycut.app.editor.ColorPreset
 import com.raycut.app.editor.EditorProject
@@ -266,8 +269,9 @@ private fun EditorTab(project: EditorProject, viewModel: RayCutViewModel) {
         onDispose { exoPlayer.release() }
     }
 
-    val firstClipUri = project.clips.firstOrNull { it.id == project.selectedClipId }?.uriString
-        ?: project.clips.firstOrNull()?.uriString
+    val selectedClip = project.clips.firstOrNull { it.id == project.selectedClipId }
+        ?: project.clips.firstOrNull()
+    val firstClipUri = selectedClip?.uriString
 
     LaunchedEffect(firstClipUri) {
         if (firstClipUri != null) {
@@ -275,6 +279,23 @@ private fun EditorTab(project: EditorProject, viewModel: RayCutViewModel) {
             exoPlayer.prepare()
         } else {
             exoPlayer.clearMediaItems()
+        }
+    }
+
+    LaunchedEffect(project.effects) {
+        try {
+            @OptIn(UnstableApi::class)
+            exoPlayer.setVideoEffects(
+                EffectPipelineBuilder.buildVideoEffects(project.effects, forExport = false)
+            )
+        } catch (_: Throwable) {
+            // Keep preview running even if a device GPU rejects a shader effect
+        }
+    }
+
+    LaunchedEffect(selectedClip?.speed) {
+        selectedClip?.speed?.let { speed ->
+            exoPlayer.setPlaybackSpeed(speed.coerceIn(0.25f, 4.0f))
         }
     }
 

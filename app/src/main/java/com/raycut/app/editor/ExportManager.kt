@@ -112,11 +112,14 @@ class ExportManager(private val context: Context) {
                     progressJob?.cancel()
                     activeTransformer = null
                     val fileSize = if (outputFile.exists()) outputFile.length() else 0L
-                    val savedPath = saveToPublicMovies(outputFile, settings.outputFileName)
-                    _state.value = ExportState.Completed(
-                        outputPath = savedPath,
-                        sizeBytes = fileSize
-                    )
+                    _state.value = ExportState.Exporting(100, "Menyimpan ke Movies/RayCut...")
+                    scope.launch(Dispatchers.IO) {
+                        val savedPath = saveToPublicMovies(outputFile, settings.outputFileName)
+                        _state.value = ExportState.Completed(
+                            outputPath = savedPath,
+                            sizeBytes = fileSize
+                        )
+                    }
                 }
 
                 override fun onError(
@@ -135,7 +138,13 @@ class ExportManager(private val context: Context) {
 
         activeTransformer = transformer
         _state.value = ExportState.Exporting(0, "Menyiapkan ekspor ${settings.resolution.label} ${settings.fps.label}...")
-        transformer.start(composition, outputFile.absolutePath)
+        try {
+            transformer.start(composition, outputFile.absolutePath)
+        } catch (e: Throwable) {
+            activeTransformer = null
+            _state.value = ExportState.Failed("Gagal memulai ekspor: ${e.localizedMessage ?: "perangkat tidak mendukung efek/resolusi ini"}")
+            return
+        }
 
         val progressHolder = ProgressHolder()
         progressJob = scope.launch(Dispatchers.Main) {

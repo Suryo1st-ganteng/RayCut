@@ -55,26 +55,28 @@ object RayCutShaders {
         vec3 applyBloom(sampler2D tex, vec2 uv, vec2 texel, float intensity) {
             vec3 base = texture2D(tex, uv).rgb;
             vec3 accum = vec3(0.0);
-            float weights[4];
-            weights[0] = 0.22;
-            weights[1] = 0.16;
-            weights[2] = 0.11;
-            weights[3] = 0.07;
 
-            for (int i = 1; i <= 4; i++) {
-                float offset = float(i) * 2.0;
-                vec3 s1 = texture2D(tex, uv + vec2(texel.x * offset, 0.0)).rgb;
-                vec3 s2 = texture2D(tex, uv - vec2(texel.x * offset, 0.0)).rgb;
-                vec3 s3 = texture2D(tex, uv + vec2(0.0, texel.y * offset)).rgb;
-                vec3 s4 = texture2D(tex, uv - vec2(0.0, texel.y * offset)).rgb;
+            vec3 s1 = texture2D(tex, uv + vec2(texel.x * 2.0, 0.0)).rgb;
+            vec3 s2 = texture2D(tex, uv - vec2(texel.x * 2.0, 0.0)).rgb;
+            vec3 s3 = texture2D(tex, uv + vec2(0.0, texel.y * 2.0)).rgb;
+            vec3 s4 = texture2D(tex, uv - vec2(0.0, texel.y * 2.0)).rgb;
+            accum += (max(s1 - vec3(0.68), vec3(0.0)) + max(s2 - vec3(0.68), vec3(0.0)) +
+                      max(s3 - vec3(0.68), vec3(0.0)) + max(s4 - vec3(0.68), vec3(0.0))) * 0.22;
 
-                vec3 b1 = max(s1 - vec3(0.68), vec3(0.0));
-                vec3 b2 = max(s2 - vec3(0.68), vec3(0.0));
-                vec3 b3 = max(s3 - vec3(0.68), vec3(0.0));
-                vec3 b4 = max(s4 - vec3(0.68), vec3(0.0));
+            vec3 s5 = texture2D(tex, uv + vec2(texel.x * 4.0, 0.0)).rgb;
+            vec3 s6 = texture2D(tex, uv - vec2(texel.x * 4.0, 0.0)).rgb;
+            vec3 s7 = texture2D(tex, uv + vec2(0.0, texel.y * 4.0)).rgb;
+            vec3 s8 = texture2D(tex, uv - vec2(0.0, texel.y * 4.0)).rgb;
+            accum += (max(s5 - vec3(0.68), vec3(0.0)) + max(s6 - vec3(0.68), vec3(0.0)) +
+                      max(s7 - vec3(0.68), vec3(0.0)) + max(s8 - vec3(0.68), vec3(0.0))) * 0.16;
 
-                accum += (b1 + b2 + b3 + b4) * weights[i - 1];
-            }
+            vec3 s9  = texture2D(tex, uv + vec2(texel.x * 6.0, 0.0)).rgb;
+            vec3 s10 = texture2D(tex, uv - vec2(texel.x * 6.0, 0.0)).rgb;
+            vec3 s11 = texture2D(tex, uv + vec2(0.0, texel.y * 6.0)).rgb;
+            vec3 s12 = texture2D(tex, uv - vec2(0.0, texel.y * 6.0)).rgb;
+            accum += (max(s9 - vec3(0.68), vec3(0.0)) + max(s10 - vec3(0.68), vec3(0.0)) +
+                      max(s11 - vec3(0.68), vec3(0.0)) + max(s12 - vec3(0.68), vec3(0.0))) * 0.11;
+
             return clamp(base + accum * intensity * 1.8, 0.0, 1.0);
         }
 

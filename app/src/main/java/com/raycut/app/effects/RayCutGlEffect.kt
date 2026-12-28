@@ -63,10 +63,10 @@ private class RayCutShaderProgram(
                 "uTexelSize",
                 floatArrayOf(1f / outputWidth.coerceAtLeast(1), 1f / outputHeight.coerceAtLeast(1))
             )
-            val upscaleStrength = if (settings.upscaleMode == UpscaleMode.FSR1_SHADER) {
-                settings.upscaleIntensity.coerceIn(0f, 1f)
-            } else {
-                0f
+            val upscaleStrength = when (settings.upscaleMode) {
+                UpscaleMode.FSR1_SHADER -> settings.upscaleIntensity.coerceIn(0f, 1f)
+                UpscaleMode.REAL_ESRGAN -> (settings.upscaleIntensity * 1.25f).coerceIn(0f, 1.25f)
+                UpscaleMode.NONE -> 0f
             }
             program.setFloatUniform("uUpscaleIntensity", upscaleStrength)
             program.setFloatUniform("uBloomIntensity", settings.bloomIntensity.coerceIn(0f, 1f))
@@ -95,7 +95,7 @@ private class RayCutShaderProgram(
 
 object EffectPipelineBuilder {
     fun buildVideoEffects(settings: EffectSettings, forExport: Boolean = false): List<Effect> {
-        val hasAnyEffect = settings.upscaleMode == UpscaleMode.FSR1_SHADER ||
+        val hasAnyEffect = settings.upscaleMode != UpscaleMode.NONE ||
             settings.bloomIntensity > 0.001f ||
             settings.rtLookAoIntensity > 0.001f ||
             settings.rtLookReflectionIntensity > 0.001f ||
