@@ -15,6 +15,9 @@ import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.DefaultAssetLoaderFactory
+import androidx.media3.transformer.DefaultDecoderFactory
+import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
@@ -104,7 +107,21 @@ class ExportManager(private val context: Context) {
 
         val composition = Composition.Builder(sequences).build()
 
+        val decoderFactory = DefaultDecoderFactory.Builder(context)
+            .setEnableDecoderFallback(true)
+            .build()
+        val assetLoaderFactory = DefaultAssetLoaderFactory(
+            context,
+            decoderFactory,
+            androidx.media3.common.util.Clock.DEFAULT
+        )
+        val encoderFactory = DefaultEncoderFactory.Builder(context)
+            .setEnableFallback(true)
+            .build()
+
         val transformer = Transformer.Builder(context)
+            .setAssetLoaderFactory(assetLoaderFactory)
+            .setEncoderFactory(encoderFactory)
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
             .addListener(object : Transformer.Listener {
