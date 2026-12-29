@@ -65,7 +65,7 @@ private class RayCutShaderProgram(
             )
             val upscaleStrength = when (settings.upscaleMode) {
                 UpscaleMode.FSR1_SHADER -> settings.upscaleIntensity.coerceIn(0f, 1f)
-                UpscaleMode.REAL_ESRGAN -> (settings.upscaleIntensity * 1.25f).coerceIn(0f, 1.25f)
+                UpscaleMode.REAL_ESRGAN -> (settings.upscaleIntensity * 1.35f).coerceIn(0f, 1.35f)
                 UpscaleMode.NONE -> 0f
             }
             program.setFloatUniform("uUpscaleIntensity", upscaleStrength)
@@ -74,6 +74,8 @@ private class RayCutShaderProgram(
             program.setFloatUniform("uReflectionIntensity", settings.rtLookReflectionIntensity.coerceIn(0f, 1f))
             program.setIntUniform("uColorPreset", settings.colorPreset.ordinal)
             program.setFloatUniform("uColorPresetIntensity", settings.colorPresetIntensity.coerceIn(0f, 1f))
+            val msaaStrength = if (settings.msaa4x4Enabled) settings.msaa4x4Intensity.coerceIn(0f, 1f) else 0f
+            program.setFloatUniform("uMsaaIntensity", msaaStrength)
             val splitOn = if (!forExport && settings.splitPreviewEnabled) 1 else 0
             program.setIntUniform("uSplitEnabled", splitOn)
             program.setFloatUniform("uSplitPosition", settings.splitPosition.coerceIn(0.05f, 0.95f))
@@ -100,6 +102,7 @@ object EffectPipelineBuilder {
             settings.rtLookAoIntensity > 0.001f ||
             settings.rtLookReflectionIntensity > 0.001f ||
             settings.colorPreset != ColorPreset.NONE ||
+            settings.msaa4x4Enabled ||
             (!forExport && settings.splitPreviewEnabled)
 
         return if (hasAnyEffect) {

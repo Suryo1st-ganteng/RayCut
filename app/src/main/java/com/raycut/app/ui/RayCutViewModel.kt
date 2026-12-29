@@ -163,6 +163,14 @@ class RayCutViewModel(application: Application) : AndroidViewModel(application) 
         _project.update { it.copy(effects = it.effects.copy(colorPresetIntensity = value)) }
     }
 
+    fun setMsaa4x4Enabled(enabled: Boolean) {
+        _project.update { it.copy(effects = it.effects.copy(msaa4x4Enabled = enabled)) }
+    }
+
+    fun setMsaa4x4Intensity(value: Float) {
+        _project.update { it.copy(effects = it.effects.copy(msaa4x4Intensity = value)) }
+    }
+
     fun setSplitPreview(enabled: Boolean) {
         _project.update { it.copy(effects = it.effects.copy(splitPreviewEnabled = enabled)) }
     }

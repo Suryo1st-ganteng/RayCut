@@ -31,9 +31,62 @@ object RayCutShaders {
         uniform float uReflectionIntensity;
         uniform int uColorPreset;
         uniform float uColorPresetIntensity;
+        uniform float uMsaaIntensity;
         uniform int uSplitEnabled;
         uniform float uSplitPosition;
         varying vec2 vTexSamplingCoord;
+
+        vec3 applyMsaa4x4(sampler2D tex, vec2 uv, vec2 texel, float strength) {
+            vec3 c = texture2D(tex, uv).rgb;
+            vec3 sum = vec3(0.0);
+            float totalW = 0.0;
+            float lumaC = dot(c, vec3(0.299, 0.587, 0.114));
+
+            // Unrolled 4x4 sub-pixel kernel (edge-aware smoothing for jagged edges & particles)
+            vec2 o0  = vec2(-1.5, -1.5) * texel;
+            vec2 o1  = vec2(-0.5, -1.5) * texel;
+            vec2 o2  = vec2( 0.5, -1.5) * texel;
+            vec2 o3  = vec2( 1.5, -1.5) * texel;
+            vec2 o4  = vec2(-1.5, -0.5) * texel;
+            vec2 o5  = vec2(-0.5, -0.5) * texel;
+            vec2 o6  = vec2( 0.5, -0.5) * texel;
+            vec2 o7  = vec2( 1.5, -0.5) * texel;
+            vec2 o8  = vec2(-1.5,  0.5) * texel;
+            vec2 o9  = vec2(-0.5,  0.5) * texel;
+            vec2 o10 = vec2( 0.5,  0.5) * texel;
+            vec2 o11 = vec2( 1.5,  0.5) * texel;
+            vec2 o12 = vec2(-1.5,  1.5) * texel;
+            vec2 o13 = vec2(-0.5,  1.5) * texel;
+            vec2 o14 = vec2( 0.5,  1.5) * texel;
+            vec2 o15 = vec2( 1.5,  1.5) * texel;
+
+            vec3 s0  = texture2D(tex, uv + o0).rgb;  float w0  = exp(-abs(dot(s0,  vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.5;
+            vec3 s1  = texture2D(tex, uv + o1).rgb;  float w1  = exp(-abs(dot(s1,  vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.75;
+            vec3 s2  = texture2D(tex, uv + o2).rgb;  float w2  = exp(-abs(dot(s2,  vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.75;
+            vec3 s3  = texture2D(tex, uv + o3).rgb;  float w3  = exp(-abs(dot(s3,  vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.5;
+            vec3 s4  = texture2D(tex, uv + o4).rgb;  float w4  = exp(-abs(dot(s4,  vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.75;
+            vec3 s5  = texture2D(tex, uv + o5).rgb;  float w5  = exp(-abs(dot(s5,  vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 1.25;
+            vec3 s6  = texture2D(tex, uv + o6).rgb;  float w6  = exp(-abs(dot(s6,  vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 1.25;
+            vec3 s7  = texture2D(tex, uv + o7).rgb;  float w7  = exp(-abs(dot(s7,  vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.75;
+            vec3 s8  = texture2D(tex, uv + o8).rgb;  float w8  = exp(-abs(dot(s8,  vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.75;
+            vec3 s9  = texture2D(tex, uv + o9).rgb;  float w9  = exp(-abs(dot(s9,  vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 1.25;
+            vec3 s10 = texture2D(tex, uv + o10).rgb; float w10 = exp(-abs(dot(s10, vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 1.25;
+            vec3 s11 = texture2D(tex, uv + o11).rgb; float w11 = exp(-abs(dot(s11, vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.75;
+            vec3 s12 = texture2D(tex, uv + o12).rgb; float w12 = exp(-abs(dot(s12, vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.5;
+            vec3 s13 = texture2D(tex, uv + o13).rgb; float w13 = exp(-abs(dot(s13, vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.75;
+            vec3 s14 = texture2D(tex, uv + o14).rgb; float w14 = exp(-abs(dot(s14, vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.75;
+            vec3 s15 = texture2D(tex, uv + o15).rgb; float w15 = exp(-abs(dot(s15, vec3(0.299,0.587,0.114)) - lumaC) * 7.0) * 0.5;
+
+            sum = s0*w0 + s1*w1 + s2*w2 + s3*w3 +
+                  s4*w4 + s5*w5 + s6*w6 + s7*w7 +
+                  s8*w8 + s9*w9 + s10*w10 + s11*w11 +
+                  s12*w12 + s13*w13 + s14*w14 + s15*w15;
+            totalW = w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 +
+                     w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15;
+
+            vec3 smoothed = sum / max(totalW, 0.001);
+            return mix(c, smoothed, clamp(strength, 0.0, 1.0));
+        }
 
         vec3 applyFsr1LikeSharpen(sampler2D tex, vec2 uv, vec2 texel, float strength) {
             vec3 c = texture2D(tex, uv).rgb;
@@ -47,9 +100,13 @@ object RayCutShaders {
             vec3 avg = (n + s + e + w) * 0.25;
             vec3 highPass = c - avg;
 
-            // RCAS-inspired adaptive contrast sharpening
-            vec3 sharp = c + highPass * (strength * 1.35);
-            return clamp(sharp, minC * 0.92, maxC * 1.08);
+            // Strong RCAS-inspired adaptive contrast sharpening + micro-clarity
+            vec3 sharp = c + highPass * (strength * 2.8);
+            vec3 clampedSharp = clamp(sharp, minC * 0.80, maxC * 1.20);
+            float luma = dot(clampedSharp, vec3(0.299, 0.587, 0.114));
+            vec3 microContrast = (clampedSharp - 0.5) * (1.0 + strength * 0.18) + 0.5;
+            vec3 vivid = mix(vec3(luma), microContrast, 1.0 + strength * 0.16);
+            return clamp(vivid, 0.0, 1.0);
         }
 
         vec3 applyBloom(sampler2D tex, vec2 uv, vec2 texel, float intensity) {
@@ -146,8 +203,12 @@ object RayCutShaders {
             }
 
             vec3 processed = original;
+            if (uMsaaIntensity > 0.001) {
+                processed = applyMsaa4x4(uTexSampler, uv, uTexelSize, uMsaaIntensity);
+            }
             if (uUpscaleIntensity > 0.001) {
-                processed = applyFsr1LikeSharpen(uTexSampler, uv, uTexelSize, uUpscaleIntensity);
+                vec3 sharp = applyFsr1LikeSharpen(uTexSampler, uv, uTexelSize, uUpscaleIntensity);
+                processed = (uMsaaIntensity > 0.001) ? mix(processed, sharp, 0.65) : sharp;
             }
             if (uBloomIntensity > 0.001) {
                 vec3 bloomed = applyBloom(uTexSampler, uv, uTexelSize, uBloomIntensity);

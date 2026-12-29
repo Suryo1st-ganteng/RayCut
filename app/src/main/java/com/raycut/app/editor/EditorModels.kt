@@ -62,6 +62,8 @@ data class EffectSettings(
     val rtLookReflectionIntensity: Float = 0.0f,
     val colorPreset: ColorPreset = ColorPreset.NONE,
     val colorPresetIntensity: Float = 0.7f,
+    val msaa4x4Enabled: Boolean = false,
+    val msaa4x4Intensity: Float = 0.6f,
     val smoothFpsEnabled: Boolean = false,
     val splitPreviewEnabled: Boolean = false,
     val splitPosition: Float = 0.5f

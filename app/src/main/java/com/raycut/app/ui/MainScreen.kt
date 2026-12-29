@@ -656,9 +656,34 @@ private fun EditorTab(
                         }
                     }
 
-                    // 4. Smooth FPS (optional last)
+                    // 4. MSAA 4x4 Anti-Aliasing
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("4. MSAA 4x4", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Text(
+                                "Haluskan tepi bergerigi & noise partikel",
+                                fontSize = 10.sp,
+                                color = TextSecondary
+                            )
+                        }
+                        Switch(
+                            checked = project.effects.msaa4x4Enabled,
+                            onCheckedChange = { viewModel.setMsaa4x4Enabled(it) }
+                        )
+                    }
+                    if (project.effects.msaa4x4Enabled) {
+                        EffectSlider("Kekuatan MSAA 4x4", project.effects.msaa4x4Intensity) {
+                            viewModel.setMsaa4x4Intensity(it)
+                        }
+                    }
+
+                    // 5. Smooth FPS (optional last)
                     Text(
-                        "4. Smooth FPS (Opsional): menunggu model interpolasi frame TFLite yang kompatibel.",
+                        "5. Smooth FPS (Opsional): menunggu model interpolasi frame TFLite yang kompatibel.",
                         fontSize = 11.sp,
                         color = TextSecondary
                     )
