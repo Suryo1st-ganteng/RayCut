@@ -16,6 +16,9 @@ import com.raycut.app.editor.EditorProject
 import com.raycut.app.editor.ExportManager
 import com.raycut.app.editor.ExportSettings
 import com.raycut.app.editor.ExportState
+import com.raycut.app.editor.RealisticMode
+import com.raycut.app.editor.RealisticPresetSettings
+import com.raycut.app.editor.RetextureStyle
 import com.raycut.app.editor.TextOverlay
 import com.raycut.app.editor.TimelineOperations
 import com.raycut.app.editor.UpscaleMode
@@ -169,6 +172,30 @@ class RayCutViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setMsaa4x4Intensity(value: Float) {
         _project.update { it.copy(effects = it.effects.copy(msaa4x4Intensity = value)) }
+    }
+
+    fun setRetextureStyle(style: RetextureStyle) {
+        val modelId = style.modelId
+        if (modelId != null && modelManager.getModelFileIfReady(modelId) == null) {
+            showNotice("Model Retexture ${style.label} belum dipasang. Unduh di Pengaturan > Model AI.")
+        }
+        _project.update { it.copy(effects = it.effects.copy(retextureStyle = style)) }
+    }
+
+    fun setRetextureIntensity(value: Float) {
+        _project.update { it.copy(effects = it.effects.copy(retextureIntensity = value.coerceIn(0f, 1f))) }
+    }
+
+    fun updateRealisticPreset(transform: (RealisticPresetSettings) -> RealisticPresetSettings) {
+        _project.update { current ->
+            val next = transform(current.effects.realisticPreset)
+            if (next.enabled && next.mode == RealisticMode.QUALITY &&
+                modelManager.getModelFileIfReady("depth_anything_v2_small") == null
+            ) {
+                showNotice("Depth Anything V2 belum dipasang. Mode Kualitas memakai cadangan shader sampai model diunduh.")
+            }
+            current.copy(effects = current.effects.copy(realisticPreset = next))
+        }
     }
 
     fun setSplitPreview(enabled: Boolean) {

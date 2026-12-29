@@ -34,6 +34,16 @@ object RayCutShaders {
         uniform float uMsaaIntensity;
         uniform int uSplitEnabled;
         uniform float uSplitPosition;
+        uniform float uRealIntensity;
+        uniform float uRealFog;
+        uniform float uRealBgBlur;
+        uniform float uRealFilmic;
+        uniform float uRealGrain;
+        uniform float uRealVignette;
+        uniform float uRealMotionBlur;
+        uniform int uHudExcludeEnabled;
+        uniform float uHudTop;
+        uniform float uHudBottom;
         varying vec2 vTexSamplingCoord;
 
         vec3 applyMsaa4x4(sampler2D tex, vec2 uv, vec2 texel, float strength) {
@@ -186,6 +196,63 @@ object RayCutShaders {
             return mix(color, clamp(target, 0.0, 1.0), intensity);
         }
 
+        vec3 applyRealisticPreset(vec3 color, sampler2D tex, vec2 uv, vec2 texel) {
+            float k = clamp(uRealIntensity, 0.0, 1.0);
+            bool inHud = (uHudExcludeEnabled == 1) && (uv.y <= uHudTop || uv.y >= (1.0 - uHudBottom));
+            vec3 outC = color;
+
+            // Light background blur (skipped on marked HUD area)
+            if (!inHud && uRealBgBlur > 0.001) {
+                vec3 blur = (
+                    texture2D(tex, uv + vec2(texel.x * 2.5, 0.0)).rgb +
+                    texture2D(tex, uv - vec2(texel.x * 2.5, 0.0)).rgb +
+                    texture2D(tex, uv + vec2(0.0, texel.y * 2.5)).rgb +
+                    texture2D(tex, uv - vec2(0.0, texel.y * 2.5)).rgb
+                ) * 0.25;
+                float edgeMask = smoothstep(0.18, 0.72, distance(uv, vec2(0.5, 0.55)));
+                outC = mix(outC, blur, edgeMask * uRealBgBlur * k * 0.65);
+            }
+
+            // Light horizontal motion blur (skipped on HUD)
+            if (!inHud && uRealMotionBlur > 0.001) {
+                vec3 mb = (
+                    texture2D(tex, uv + vec2(texel.x * 3.0, 0.0)).rgb +
+                    texture2D(tex, uv - vec2(texel.x * 3.0, 0.0)).rgb +
+                    outC
+                ) / 3.0;
+                outC = mix(outC, mb, uRealMotionBlur * k * 0.45);
+            }
+
+            // Distance fog (subtle atmospheric haze toward top horizon)
+            if (uRealFog > 0.001) {
+                float fogMask = smoothstep(0.35, 0.98, uv.y) * 0.28 * uRealFog * k;
+                vec3 fogColor = vec3(0.62, 0.68, 0.76);
+                outC = mix(outC, fogColor, fogMask);
+            }
+
+            // Filmic tone mapping (ACES-inspired curve)
+            if (uRealFilmic > 0.001) {
+                vec3 x = max(outC, vec3(0.0));
+                vec3 aces = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+                outC = mix(outC, aces, uRealFilmic * k * 0.85);
+            }
+
+            // Film grain
+            if (uRealGrain > 0.001) {
+                float n = fract(sin(dot(uv * 512.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+                outC = clamp(outC + vec3(n * 0.06 * uRealGrain * k), 0.0, 1.0);
+            }
+
+            // Vignette
+            if (uRealVignette > 0.001) {
+                float d = distance(uv, vec2(0.5, 0.5));
+                float vig = smoothstep(0.38, 0.88, d);
+                outC *= (1.0 - vig * 0.42 * uRealVignette * k);
+            }
+
+            return clamp(outC, 0.0, 1.0);
+        }
+
         void main() {
             vec2 uv = vTexSamplingCoord;
             vec3 original = texture2D(uTexSampler, uv).rgb;
@@ -219,6 +286,9 @@ object RayCutShaders {
             }
             if (uColorPreset != 0 && uColorPresetIntensity > 0.001) {
                 processed = applyColorPreset(processed, uColorPreset, uColorPresetIntensity);
+            }
+            if (uRealIntensity > 0.001) {
+                processed = applyRealisticPreset(processed, uTexSampler, uv, uTexelSize);
             }
 
             gl_FragColor = vec4(clamp(processed, 0.0, 1.0), 1.0);

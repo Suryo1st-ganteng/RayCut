@@ -54,6 +54,36 @@ data class AudioTrack(
     val volume: Float = 0.7f
 )
 
+enum class RetextureStyle(val label: String, val modelId: String?) {
+    NONE("Mati", null),
+    CANDY("Candy", "style_candy"),
+    MOSAIC("Mosaic", "style_mosaic"),
+    RAIN_PRINCESS("Rain Princess", "style_rain_princess"),
+    UDNIE("Udnie", "style_udnie")
+}
+
+enum class RealisticMode(val label: String) {
+    FAST("Mode Cepat"),
+    QUALITY("Mode Kualitas")
+}
+
+data class RealisticPresetSettings(
+    val enabled: Boolean = false,
+    val intensity: Float = 0.5f,
+    val mode: RealisticMode = RealisticMode.FAST,
+    val aoEnabled: Boolean = true,
+    val fogEnabled: Boolean = true,
+    val bgBlurEnabled: Boolean = true,
+    val filmicToneEnabled: Boolean = true,
+    val bloomEnabled: Boolean = true,
+    val grainEnabled: Boolean = true,
+    val vignetteEnabled: Boolean = true,
+    val motionBlurEnabled: Boolean = true,
+    val hudExclusionEnabled: Boolean = false,
+    val hudTopFraction: Float = 0.14f,
+    val hudBottomFraction: Float = 0.16f
+)
+
 data class EffectSettings(
     val upscaleMode: UpscaleMode = UpscaleMode.NONE,
     val upscaleIntensity: Float = 0.5f,
@@ -64,6 +94,9 @@ data class EffectSettings(
     val colorPresetIntensity: Float = 0.7f,
     val msaa4x4Enabled: Boolean = false,
     val msaa4x4Intensity: Float = 0.6f,
+    val retextureStyle: RetextureStyle = RetextureStyle.NONE,
+    val retextureIntensity: Float = 0.7f,
+    val realisticPreset: RealisticPresetSettings = RealisticPresetSettings(),
     val smoothFpsEnabled: Boolean = false,
     val splitPreviewEnabled: Boolean = false,
     val splitPosition: Float = 0.5f

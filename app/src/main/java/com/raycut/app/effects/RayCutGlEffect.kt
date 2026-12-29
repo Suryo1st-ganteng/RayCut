@@ -76,6 +76,18 @@ private class RayCutShaderProgram(
             program.setFloatUniform("uColorPresetIntensity", settings.colorPresetIntensity.coerceIn(0f, 1f))
             val msaaStrength = if (settings.msaa4x4Enabled) settings.msaa4x4Intensity.coerceIn(0f, 1f) else 0f
             program.setFloatUniform("uMsaaIntensity", msaaStrength)
+            val rp = settings.realisticPreset
+            val realIntensity = if (rp.enabled) rp.intensity.coerceIn(0f, 1f) else 0f
+            program.setFloatUniform("uRealIntensity", realIntensity)
+            program.setFloatUniform("uRealFog", if (rp.fogEnabled) 1f else 0f)
+            program.setFloatUniform("uRealBgBlur", if (rp.bgBlurEnabled) 1f else 0f)
+            program.setFloatUniform("uRealFilmic", if (rp.filmicToneEnabled) 1f else 0f)
+            program.setFloatUniform("uRealGrain", if (rp.grainEnabled) 1f else 0f)
+            program.setFloatUniform("uRealVignette", if (rp.vignetteEnabled) 1f else 0f)
+            program.setFloatUniform("uRealMotionBlur", if (rp.motionBlurEnabled) 1f else 0f)
+            program.setIntUniform("uHudExcludeEnabled", if (rp.hudExclusionEnabled) 1 else 0)
+            program.setFloatUniform("uHudTop", rp.hudTopFraction.coerceIn(0f, 0.4f))
+            program.setFloatUniform("uHudBottom", rp.hudBottomFraction.coerceIn(0f, 0.4f))
             val splitOn = if (!forExport && settings.splitPreviewEnabled) 1 else 0
             program.setIntUniform("uSplitEnabled", splitOn)
             program.setFloatUniform("uSplitPosition", settings.splitPosition.coerceIn(0.05f, 0.95f))
@@ -103,6 +115,7 @@ object EffectPipelineBuilder {
             settings.rtLookReflectionIntensity > 0.001f ||
             settings.colorPreset != ColorPreset.NONE ||
             settings.msaa4x4Enabled ||
+            settings.realisticPreset.enabled ||
             (!forExport && settings.splitPreviewEnabled)
 
         return if (hasAnyEffect) {

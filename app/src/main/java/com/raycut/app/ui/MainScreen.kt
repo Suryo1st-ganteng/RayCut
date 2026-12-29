@@ -97,6 +97,8 @@ import com.raycut.app.editor.ExportFps
 import com.raycut.app.editor.ExportResolution
 import com.raycut.app.editor.ExportSettings
 import com.raycut.app.editor.ExportState
+import com.raycut.app.editor.RealisticMode
+import com.raycut.app.editor.RetextureStyle
 import com.raycut.app.editor.TimelineOperations
 import com.raycut.app.editor.UpscaleMode
 import com.raycut.app.ui.theme.AccentCyan
@@ -681,9 +683,136 @@ private fun EditorTab(
                         }
                     }
 
-                    // 5. Smooth FPS (optional last)
+                    // 5. Retexture (Gaya)
+                    Text("5. Retexture (Gaya)", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(RetextureStyle.entries) { style ->
+                            FilterChip(
+                                selected = project.effects.retextureStyle == style,
+                                onClick = { viewModel.setRetextureStyle(style) },
+                                label = { Text(style.label, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                    if (project.effects.retextureStyle != RetextureStyle.NONE) {
+                        EffectSlider("Intensitas Retexture", project.effects.retextureIntensity) {
+                            viewModel.setRetextureIntensity(it)
+                        }
+                    }
+
+                    // 6. Preset Realistis
+                    val rp = project.effects.realisticPreset
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("6. Preset Realistis", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Text(
+                                "AO tipis, kabut, blur latar, filmic, bloom, grain, vignette, motion blur",
+                                fontSize = 10.sp,
+                                color = TextSecondary
+                            )
+                        }
+                        Switch(
+                            checked = rp.enabled,
+                            onCheckedChange = { on -> viewModel.updateRealisticPreset { it.copy(enabled = on) } }
+                        )
+                    }
+                    if (rp.enabled) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            RealisticMode.entries.forEach { mode ->
+                                FilterChip(
+                                    selected = rp.mode == mode,
+                                    onClick = { viewModel.updateRealisticPreset { it.copy(mode = mode) } },
+                                    label = { Text(mode.label, fontSize = 11.sp) }
+                                )
+                            }
+                        }
+                        EffectSlider("Intensitas Realistis", rp.intensity) { v ->
+                            viewModel.updateRealisticPreset { it.copy(intensity = v) }
+                        }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            item {
+                                FilterChip(
+                                    selected = rp.aoEnabled,
+                                    onClick = { viewModel.updateRealisticPreset { it.copy(aoEnabled = !it.aoEnabled) } },
+                                    label = { Text("AO", fontSize = 11.sp) }
+                                )
+                            }
+                            item {
+                                FilterChip(
+                                    selected = rp.fogEnabled,
+                                    onClick = { viewModel.updateRealisticPreset { it.copy(fogEnabled = !it.fogEnabled) } },
+                                    label = { Text("Kabut", fontSize = 11.sp) }
+                                )
+                            }
+                            item {
+                                FilterChip(
+                                    selected = rp.bgBlurEnabled,
+                                    onClick = { viewModel.updateRealisticPreset { it.copy(bgBlurEnabled = !it.bgBlurEnabled) } },
+                                    label = { Text("Blur Latar", fontSize = 11.sp) }
+                                )
+                            }
+                            item {
+                                FilterChip(
+                                    selected = rp.filmicToneEnabled,
+                                    onClick = { viewModel.updateRealisticPreset { it.copy(filmicToneEnabled = !it.filmicToneEnabled) } },
+                                    label = { Text("Filmic", fontSize = 11.sp) }
+                                )
+                            }
+                            item {
+                                FilterChip(
+                                    selected = rp.bloomEnabled,
+                                    onClick = { viewModel.updateRealisticPreset { it.copy(bloomEnabled = !it.bloomEnabled) } },
+                                    label = { Text("Bloom", fontSize = 11.sp) }
+                                )
+                            }
+                            item {
+                                FilterChip(
+                                    selected = rp.grainEnabled,
+                                    onClick = { viewModel.updateRealisticPreset { it.copy(grainEnabled = !it.grainEnabled) } },
+                                    label = { Text("Grain", fontSize = 11.sp) }
+                                )
+                            }
+                            item {
+                                FilterChip(
+                                    selected = rp.vignetteEnabled,
+                                    onClick = { viewModel.updateRealisticPreset { it.copy(vignetteEnabled = !it.vignetteEnabled) } },
+                                    label = { Text("Vignette", fontSize = 11.sp) }
+                                )
+                            }
+                            item {
+                                FilterChip(
+                                    selected = rp.motionBlurEnabled,
+                                    onClick = { viewModel.updateRealisticPreset { it.copy(motionBlurEnabled = !it.motionBlurEnabled) } },
+                                    label = { Text("Motion Blur", fontSize = 11.sp) }
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Tandai Area HUD (tidak diblur)",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                            Switch(
+                                checked = rp.hudExclusionEnabled,
+                                onCheckedChange = { on ->
+                                    viewModel.updateRealisticPreset { it.copy(hudExclusionEnabled = on) }
+                                }
+                            )
+                        }
+                    }
+
+                    // 7. Smooth FPS (optional last)
                     Text(
-                        "5. Smooth FPS (Opsional): menunggu model interpolasi frame TFLite yang kompatibel.",
+                        "7. Smooth FPS (Opsional): menunggu model interpolasi frame TFLite yang kompatibel.",
                         fontSize = 11.sp,
                         color = TextSecondary
                     )
@@ -1009,6 +1138,7 @@ private fun AboutTab() {
                     Text("Lisensi Model & Pustaka Open-Source", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text("• Real-ESRGAN General x4v3 — BSD-3-Clause (Qualcomm AI Hub / Hugging Face)", fontSize = 12.sp)
                     Text("• Depth Anything V2 Small — Apache License 2.0 (LiteRT Community / Hugging Face)", fontSize = 12.sp)
+                    Text("• Fast-Neural-Style-LiteRT (Candy, Mosaic, Rain Princess, Udnie) — BSD-3-Clause", fontSize = 12.sp)
                     Text("• AndroidX Media3 (ExoPlayer & Transformer) — Apache License 2.0", fontSize = 12.sp)
                     Text("• LiteRT (TensorFlow Lite) — Apache License 2.0", fontSize = 12.sp)
                     Text("• Jetpack Compose & Material 3 — Apache License 2.0", fontSize = 12.sp)
