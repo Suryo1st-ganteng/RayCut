@@ -194,7 +194,11 @@ fun RayCutApp(viewModel: RayCutViewModel) {
                 .padding(padding)
         ) {
             when (selectedTab) {
-                0 -> EditorTab(project = project, viewModel = viewModel)
+                0 -> EditorTab(
+                    project = project,
+                    isExporting = exportState is ExportState.Exporting,
+                    viewModel = viewModel
+                )
                 1 -> ModelsSettingsTab(
                     specs = viewModel.modelSpecs,
                     states = modelStates,
@@ -244,7 +248,11 @@ fun RayCutApp(viewModel: RayCutViewModel) {
 
 @AndroidOptIn(UnstableApi::class)
 @Composable
-private fun EditorTab(project: EditorProject, viewModel: RayCutViewModel) {
+private fun EditorTab(
+    project: EditorProject,
+    isExporting: Boolean,
+    viewModel: RayCutViewModel
+) {
     val context = LocalContext.current
     var showAddTextDialog by remember { mutableStateOf(false) }
 
@@ -296,6 +304,12 @@ private fun EditorTab(project: EditorProject, viewModel: RayCutViewModel) {
     LaunchedEffect(selectedClip?.speed) {
         selectedClip?.speed?.let { speed ->
             exoPlayer.setPlaybackSpeed(speed.coerceIn(0.25f, 4.0f))
+        }
+    }
+
+    LaunchedEffect(isExporting) {
+        if (isExporting) {
+            exoPlayer.pause()
         }
     }
 

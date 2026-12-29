@@ -148,15 +148,20 @@ class ExportManager(private val context: Context) {
 
         val progressHolder = ProgressHolder()
         progressJob = scope.launch(Dispatchers.Main) {
-            while (activeTransformer != null) {
-                val progressState = transformer.getProgress(progressHolder)
-                if (progressState == Transformer.PROGRESS_STATE_AVAILABLE) {
-                    _state.value = ExportState.Exporting(
-                        progressPercent = progressHolder.progress.coerceIn(0, 100),
-                        message = "Mengekspor ${settings.resolution.label} ${settings.fps.label}..."
-                    )
+            while (true) {
+                val t = activeTransformer ?: break
+                try {
+                    val progressState = t.getProgress(progressHolder)
+                    if (progressState == Transformer.PROGRESS_STATE_AVAILABLE) {
+                        _state.value = ExportState.Exporting(
+                            progressPercent = progressHolder.progress.coerceIn(0, 100),
+                            message = "Mengekspor ${settings.resolution.label} ${settings.fps.label}..."
+                        )
+                    }
+                } catch (_: Throwable) {
+                    break
                 }
-                delay(200L)
+                delay(250L)
             }
         }
     }
@@ -164,9 +169,12 @@ class ExportManager(private val context: Context) {
     fun cancelExport() {
         progressJob?.cancel()
         progressJob = null
-        activeTransformer?.let {
-            it.cancel()
+        activeTransformer?.let { t ->
             activeTransformer = null
+            try {
+                t.cancel()
+            } catch (_: Throwable) {
+            }
             _state.value = ExportState.Cancelled()
         }
     }
