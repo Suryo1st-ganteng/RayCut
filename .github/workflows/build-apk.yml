@@ -14,16 +14,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
 
@@ -34,17 +34,20 @@ jobs:
         run: cp app/build/outputs/apk/debug/app-debug.apk raycut.apk
 
       - name: Upload raycut.apk artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: raycut-apk
           path: raycut.apk
 
       - name: Publish direct raycut.apk to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: RayCut Latest Build (raycut.apk)
-          body: Unduh langsung file `raycut.apk` tanpa perlu ekstrak ZIP.
-          files: raycut.apk
-          prerelease: false
-          make_latest: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest raycut.apk --clobber
+          else
+            gh release create latest raycut.apk \
+              --title "RayCut Latest Build (raycut.apk)" \
+              --notes "Unduh langsung file \`raycut.apk\` tanpa perlu ekstrak ZIP." \
+              --latest
+          fi
